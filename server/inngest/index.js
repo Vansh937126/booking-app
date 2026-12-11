@@ -1,49 +1,84 @@
+
 import User from '../models/User.js'
-import {Inngest} from 'inngest'
-export const inngest= new Inngest({id:"my-booking-app"});
-//inngest function to save user data to a database
-const syncUserCreation=inngest.createFunction(
-    {id:'sync-user-from-clerk',
-    triggers:{event:'clerk/user.created'}},
-    async({event})=>{
-        const{id,first_name,last_name,email_addresses,image_url}=event.data
+import { Inngest } from 'inngest'
 
-    console.log("EMAIL DEBUG:", JSON.stringify(email_addresses));
-    console.log("EXTRACTED EMAIL:", email_addresses[0].email_address);
-    console.log("EMAIL TYPE:", typeof email_addresses[0].email_address);
+export const inngest = new Inngest({ id: "my-booking-app" })
 
-    const userData={
-        _id:id,
-        email:email_addresses[0].email_address,
-        name:first_name+" "+last_name,
-        image:image_url
+const getUserData = (data) => {
+    const {
+        id,
+        first_name,
+        last_name,
+        email_addresses,
+        image_url
+    } = data
+
+    const email = email_addresses?.find(
+        item => item.id === data.primary_email_address_id
+    )?.email_address || email_addresses?.[0]?.email_address
+
+    if (!email) {
+        throw new Error(`No email found for Clerk user: ${id}`)
     }
-   
-    await User.create(userData)
+
+    return {
+        _id: id,
+        email,
+        name: `${first_name || ''} ${last_name || ''}`.trim(),
+        image: image_url
+    }
+}
+
+// Create user
+const syncUserCreation = inngest.createFunction(
+    {
+        id: 'sync-user-from-clerk',
+        triggers: { event: 'clerk/user.created' }
+    },
+    async ({ event }) => {
+        const userData = getUserData(event.data)
+
+        console.log("EXTRACTED EMAIL:", userData.email)
+        console.log("EMAIL TYPE:", typeof userData.email)
+
+        await User.findByIdAndUpdate(
+            event.data.id,
+            { $set: userData },
+            { upsert: true, new: true, runValidators: true }
+        )
     }
 )
-//ingest function to delete user
-const syncUserDeletion=inngest.createFunction(
-    {id:'delete-user-from-clerk',
-    triggers:{event:'clerk/user.deleted'}},
-    async({event})=>{
-        const{id}=event.data
-    await User.findByIdAndDelete(id)
+
+// Delete user
+const syncUserDeletion = inngest.createFunction(
+    {
+        id: 'delete-user-from-clerk',
+        triggers: { event: 'clerk/user.deleted' }
+    },
+    async ({ event }) => {
+        await User.findByIdAndDelete(event.data.id)
     }
 )
-//inngest function to updata user in database
-const syncUserUpdation=inngest.createFunction(
-    {id:'update-user-from-clerk',
-    triggers:{event:'clerk/user.updated'}},
-    async({event})=>{
-        const{id,first_name,last_name,email_addresses,image_url}=event.data
-    const userData={
-        _id:id,
-        email:email_addresses[0].email_address,
-        name:first_name+" "+last_name,
-        image:image_url
-    }
-    await User.findByIdAndUpdate(id,userData)
+
+// Update user
+const syncUserUpdation = inngest.createFunction(
+    {
+        id: 'update-user-from-clerk',
+        triggers: { event: 'clerk/user.updated' }
+    },
+    async ({ event }) => {
+        const userData = getUserData(event.data)
+
+        await User.findByIdAndUpdate(
+            event.data.id,
+            { $set: userData },
+            { new: true, runValidators: true }
+        )
     }
 )
-export const functions=[syncUserCreation,syncUserDeletion,syncUserUpdation];
+
+export const functions = [
+    syncUserCreation,
+    syncUserDeletion,
+    syncUserUpdation
+]
