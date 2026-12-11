@@ -13,6 +13,8 @@ const syncUserCreation=inngest.createFunction(
         name:first_name+" "+last_name,
         image:image_url
     }
+    console.log("Email value:", email_addresses[0].email_address);
+console.log("Email type:", typeof email_addresses[0].email_address);
     await User.create(userData)
     }
 )
