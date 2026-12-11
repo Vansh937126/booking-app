@@ -7,14 +7,18 @@ const syncUserCreation=inngest.createFunction(
     triggers:{event:'clerk/user.created'}},
     async({event})=>{
         const{id,first_name,last_name,email_addresses,image_url}=event.data
+
+    console.log("EMAIL DEBUG:", JSON.stringify(email_addresses));
+    console.log("EXTRACTED EMAIL:", email_addresses[0].email_address);
+    console.log("EMAIL TYPE:", typeof email_addresses[0].email_address);
+
     const userData={
         _id:id,
         email:email_addresses[0].email_address,
         name:first_name+" "+last_name,
         image:image_url
     }
-    console.log("Email value:", email_addresses[0].email_address);
-console.log("Email type:", typeof email_addresses[0].email_address);
+   
     await User.create(userData)
     }
 )
