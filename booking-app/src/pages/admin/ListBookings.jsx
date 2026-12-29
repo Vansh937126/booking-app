@@ -4,20 +4,29 @@ import { dummyBookingData } from '../../assets/assets';
 import Loading from '../../components/Loading';
 import Title from '../../components/admin/Title';
 import {dateFormat} from '../../lib/dateFormat.jsx';
+import { useAppContext } from '../../contexts/Appcontext.jsx';
 const ListBookings = () => {
     const currency = import.meta.env.VITE_CURRENCY
-
+const {axios,getToken,user,image_base_url}=useAppContext();
     const [bookings, setBookings] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
-
+   
     const getAllBookings = async () => {
-        setBookings(dummyBookingData)
-        setIsLoading(false);
+        try {
+            const {data}=await axios.get('/api/admin/all-bookings',{headers:{ Authorization:`Bearer ${await getToken()}`}})
+           if(data.success)
+            setBookings(data.bookings)
+         setIsLoading(false)
+        } catch (err) {
+            console.error(err)
+        } 
+       
     };
 
     useEffect(() => {
-        getAllBookings();
-    }, []);
+        if(user){
+        getAllBookings();}
+    }, [user]);
 
     return !isLoading ? (
         <>

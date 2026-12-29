@@ -8,22 +8,53 @@ import timeformat from '../lib/timeformat'
 import DateSelect from '../components/DateSelect'
 import MovieCard from '../components/MovieCard'
 import { useNavigate } from 'react-router-dom'
+import { useAppContext } from '../contexts/Appcontext'
+import toast from 'react-hot-toast'
+import TrailerSection from '../components/TrailerSection'
 
 const MovieDetails = () => {
   const navigate = useNavigate()
   const { id } = useParams()
   const [show, setShow] = useState(null)
-
-  const getShow = () => {
-    const movie = dummyShowsData.find((show) => show._id === id)
-
-    if (movie) {
-      setShow({
-        movie: movie,
-        datetime: dummyDateTimeData
-      })
+const {shows,axios,getToken,user,fetchFavoritemovies,favoritemovies,image_base_url,setSelectedTrailerId,}=useAppContext()
+  const handleWatchTrailer = () => {
+  setSelectedTrailerId(show.movie._id);
+  navigate('/#trailer');
+};
+const getShow = async () => {
+   try{
+   const {data}=await axios.get(`/api/show/${id}`)
+   if(data.success){
+    setShow(data)
+   }
+   }
+    catch(error){
+      console.log(error)
     }
   }
+const handlefavorite=async()=>{
+
+  try {
+    if (!user) return toast.error("Please login to proceed");
+
+    const token = await getToken();
+    const { data } = await axios.post(
+      "/api/user/update-favorite",
+      { movieId: id },
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    if (data.success) {
+      await fetchFavoritemovies();
+      toast.success(data.message);
+    } else {
+      toast.error(data.message || "Failed to update favorite");
+    }
+  } catch (error) {
+    console.error("Favorite error:", error.response?.data || error.message);
+    toast.error(error.response?.data?.message || "Error updating favorite");
+  }
+};
 
   useEffect(() => {
     getShow()
@@ -35,7 +66,7 @@ const MovieDetails = () => {
       <div className='flex flex-col md:flex-row gap-8 max-w-6xl mx-auto'>
 
         <img
-          src={show.movie.poster_path}
+          src={image_base_url+show.movie.poster_path}
           alt=""
           className='max-md:mx-auto rounded-xl h-104 max-w-70 object-cover'
         />
@@ -62,13 +93,13 @@ const MovieDetails = () => {
             {timeformat(show.movie.runtime)}-{show.movie.genres.map((genre) => genre.name).join(', ')}-{show.movie.release_date.split('-')[0]}
           </p>
           <div className='flex items-center flex-wrap gap-4 mt-4'>
-         <button onClick={()=>{navigate('/#trailer')}} className='flex items-center gap-2 px-7 py-3 text-sm bg-gray-800 hover:bg-gray-900 transition rounded-md font-medium cursor-pointer active:scale-95'>
+         <button onClick={handleWatchTrailer} className='flex items-center gap-2 px-7 py-3 text-sm bg-gray-800 hover:bg-gray-900 transition rounded-md font-medium cursor-pointer active:scale-95'>
   <PlayCircleIcon className="w-5 h-5"/>
   Watch Trailer
 </button>
 <a href="#dateSelect" className='px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-md font-medium cursor-pointer active:scale-95'>Buy Tickets</a>
-<button className='bg-gray-700 p-2.5 rounded-full transition cursor-pointer active:scale-95'>
-  <Heart className={`w-5 h-5`}/>
+<button onClick={handlefavorite} className='bg-gray-700 p-2.5 rounded-full transition cursor-pointer active:scale-95'>
+  <Heart className={`w-5 h-5 ${favoritemovies.find(movie=> movie._id===id) ?'fill-primary text-primary':""}`}/>
 </button>
      </div>
 </div>
@@ -78,17 +109,17 @@ const MovieDetails = () => {
           <div className='flex items-center gap-4 w-max px-4'>
             {show.movie.casts.slice(0,11).map((actor,index) => (
               <div key={index} className='flex flex-col items-center text-center'>
-                <img src={actor.profile_path} alt={actor.name} className='rounded-full h-20 w-20'/>
+                <img src={image_base_url+actor.profile_path} alt={actor.name} className='rounded-full h-20 w-20'/>
                 <p className='text-sm text-center mt-1'>{actor.name}</p>
               </div>
             ))}
           </div>
         </div>
-        <DateSelect dateTime={show.datetime} id={show.movie._id} />
+        <DateSelect dateTime={show.dateTime} id={show.movie._id} />
 <p className='text-lg font-medium mt-20 mb-8'>You May Also Like</p>
 
 <div className='flex flex-wrap max-sm:justify-center gap-8'>
-    {dummyShowsData.slice(2,6).map((movie, index) => (
+    {shows.slice(2,6).map((movie, index) => (
         <MovieCard key={index} movie={movie}/>
     ))}
 </div>

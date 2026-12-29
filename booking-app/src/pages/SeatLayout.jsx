@@ -7,6 +7,7 @@ import { dummyShowsData, dummyDateTimeData, assets } from '../assets/assets';
 import isoTimeFormat from '../lib/isoTimeFormat'
 import BlurCircle from '../components/BlurCircle'
 import toast from 'react-hot-toast'
+import { useAppContext } from '../contexts/Appcontext'
 
 
 const SeatLayout = () => {
@@ -14,7 +15,9 @@ const SeatLayout = () => {
   const [selectedSeats,setSelectedSeats]=useState([])
   const [selectedTime,setSelectedTime]=useState(null)
   const [show,setShow]=useState(null)
+  const[occupiedseat,setoccupiedseat]=useState([])
   const navigate = useNavigate()
+  const {axios,getToken,user}=useAppContext();
   const grouprows=[['A','B'],['C','D'],['E','F'],['G','H'],['I','J'],['K','L'],['M','N']]
     const movie = dummyShowsData.find((show) => show._id === id)
   const handleSeatClick = (seatId) => {
@@ -24,15 +27,33 @@ const SeatLayout = () => {
   if (!selectedSeats.includes(seatId) && selectedSeats.length > 4) {
     return toast("You can only select 5 seats")
   }
+  if(occupiedseat.includes(seatId)){
+    return toast('This seat is already booked')
+  }
   setSelectedSeats(prev => prev.includes(seatId) ? prev.filter(seat => seat !== seatId) : [...prev, seatId])
 }
-  const getShow = () => {
-      if (movie) {
-        setShow({
-          movie: movie,
-          dateTime: dummyDateTimeData
-        })
-      }
+
+  const getShow = async() => {
+    try{
+    const {data}=await axios.get(`/api/show/${id}`)
+  if(data.success){
+    setShow(data)
+  }}
+   catch(error){console.log(error)}
+    }
+    const getoccupiedseat=async()=>{
+try{
+  const {data}=await axios.get(`/api/booking/seat/${selectedTime.showId}`)
+    console.log("Occupied seats response:", data);
+  if(data.success){
+    setoccupiedseat(data.occupiedSeats||[])}
+    else{
+      toast.error(data.message || "Failed to fetch occupied seats");
+    }
+    } catch(error){
+      console.error("Seats error:", error);
+    toast.error(error?.response?.data?.message || error.message || "Error fetching seats");
+    }
     }
     const renderSeats = (row, count = 9) => (
   <div key={row} className="flex gap-2 mt-2">
@@ -43,9 +64,10 @@ const SeatLayout = () => {
           <button
             key={seatId}
             onClick={() => handleSeatClick(seatId)}
-            className={`h-8 w-8 rounded border border-primary/60 cursor-pointer ${
+            className={`h-8 w-8 rounded border border-primary/60 cursor-pointer
+               ${
               selectedSeats.includes(seatId) && "bg-primary text-white"
-            }`}
+            } ${occupiedseat.includes(seatId) && "opacity-50"}`}
           >
             {seatId}
           </button>
@@ -55,9 +77,33 @@ const SeatLayout = () => {
   </div>
 );
 
+   const booktickets=async()=>{
+    try{
+      if(!user) return toast.error('Please login to proceed')
+        if(!selectedTime || !selectedSeats.length) return toast.error('Please select a time and seats')
+    const {data}=await axios.post('/api/booking/create',{showId:selectedTime.showId,selectedSeats},{headers:{Authorization:`Bearer ${await getToken()}`}})
+  if(data.success){
+    window.location.href=data.url;
+    toast.success(data.message)
+    navigate('/my-bookings')
+  } else{
+    toast.error(data.message)
+  }
+}
+  catch(error){
+    toast.error(error.message)
+  }
+
+   }
     useEffect(()=>{
       getShow();
     },[])
+
+    useEffect(()=>{
+      if(selectedTime)
+    getoccupiedseat();
+    },[selectedTime])
+    
   
   return show ?(
     <div className='flex flex-col md:flex-row px-6 md:px-10 lg:px-40 py-30 md:pt-50'>
@@ -87,7 +133,7 @@ const SeatLayout = () => {
       </div>
       </div>
       <button
-  onClick={()=> !selectedSeats.length ||!selectedTime ? toast("Please fill out the complete booking details to proceed ") :navigate('/my-bookings')}
+  onClick={booktickets}
   className="flex items-center gap-1 mt-20 px-10 py-3 text-sm bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer active:scale-95"
 >
   Proceed to Checkout

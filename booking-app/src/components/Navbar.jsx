@@ -5,12 +5,14 @@ import React from 'react'
  import { useState } from 'react'
  import { useUser, useClerk, UserButton } from "@clerk/react";
  import { TicketPlus } from 'lucide-react';
+import { useAppContext } from '../contexts/Appcontext'
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { user } = useUser();
   const { openSignIn } = useClerk();
   const Navigate = useNavigate();
+  const {favoritemovies}=useAppContext()
 
   return (
    <div className='fixed top-0 left-0 z-50 w-full justify-between px-6 md:px-16 lg:px-36 py-5 flex items-center'>
@@ -22,7 +24,7 @@ const Navbar = () => {
            <Link onClick={()=>{scrollTo(0,0),setIsOpen(false)}} to='/'>Theaters</Link>  
             <Link onClick={()=>{scrollTo(0,0),setIsOpen(false)}} to='/movies'>Movies</Link>  
              <Link onClick={()=>{scrollTo(0,0),setIsOpen(false)}} to='/'>Releases</Link>
-             <Link onClick={()=>{scrollTo(0,0),setIsOpen(false)}} to='/favourites'>Favourites</Link>
+            { favoritemovies.length>0  && <Link onClick={()=>{scrollTo(0,0),setIsOpen(false)}} to='/favourites'>Favourites</Link>}
      </div>
      <div className='flex items-center gap-4'>
       <SearchIcon className='max-md:hidden w-6 h-6 cursor-pointer'/> 

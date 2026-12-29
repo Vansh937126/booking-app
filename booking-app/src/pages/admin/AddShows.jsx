@@ -4,17 +4,30 @@ import Loading from '../../components/Loading';
 import Title from "../../components/admin/Title"
 import { StarIcon,CheckIcon,DeleteIcon} from 'lucide-react';
 import kconverter from '../../lib/kconverter';
+import { useAppContext } from '../../contexts/Appcontext';
+import toast from 'react-hot-toast';
 
 const AddShows = () => {
+  const {axios,getToken,user,image_base_url}=useAppContext();
   const currency=import.meta.env.VITE_CURRENCY
   const [nowPlayingMovies,setNowPlayingMovies]=useState([]);
   const [selectedMovie,setSelectedMovie]=useState(null);
   const [datetimeselection,SetDatetimeselection]=useState([]);
-  const [datetimeinput,setDatetimeinput]=useState(" ");
-  const [showPrice,SetShowprice]=useState(" ");
-  const fetchnowplayingmovies=async()=>(
-    setNowPlayingMovies(dummyShowsData)
-  )
+  const [datetimeinput,setDatetimeinput]=useState("");
+  const [showPrice,SetShowprice]=useState("");
+  const [addingshow,setaddingshow]=useState(false)
+  const fetchnowplayingmovies=async()=>{
+    //setNowPlayingMovies(dummyShowsData)
+    try{const {data}=await axios.get('/api/show/now-playing',{
+      headers:{Authorization:`Bearer ${await getToken()}`}
+    }) 
+  if(data.success){
+    setNowPlayingMovies(data.movies)
+  }}
+  catch(error){
+    console.error('Error in fetching now playing movies',error)
+  }
+}
   const handleDateTimeAdd = () => {
   if (!datetimeinput) return;
 
@@ -46,9 +59,41 @@ const handleRemoveTime = (date, time) => {
     };
   });
 };
+const handlesubmit=async()=>{
+  try{
+    setaddingshow(true)
+    if(!selectedMovie|| Object.keys(datetimeselection).length===0||!showPrice){
+      return toast('missing required fields')
+    }
+    const showsInput=Object.entries(datetimeselection).map(([date,time])=>({date,time}))
+    const payload={
+      movieId:selectedMovie,
+      showsInput,showPrice:Number(showPrice)
+    }
+      const {data}=await axios.post('/api/show/add',payload,{
+        headers:{ Authorization:`Bearer ${await getToken()}`}
+      })
+      if(data.success){
+        toast.success(data.message)
+        setSelectedMovie(null)
+        SetDatetimeselection({})
+        SetShowprice('')
+        setDatetimeinput("")
+      }
+      else{
+        toast.error(data.message)
+      }
+  }
+  catch(error){
+    console.error("Submission error:",error);
+    toast.error('an error occurred,please try again')
+  }
+  setaddingshow(false)
+}
   useEffect(()=>{
-    fetchnowplayingmovies()
-  },[])
+    if(user)
+    {fetchnowplayingmovies();}
+  },[user])
   
   return nowPlayingMovies.length>0 ?  (
   <>
@@ -60,7 +105,7 @@ const handleRemoveTime = (date, time) => {
         setSelectedMovie(movie.id)
       }>
         <div className='relative rounded-lg overflow-hidden'>
-          <img src={movie.poster_path} alt=" "  className='w-full object-cover brightness-90'/>
+          <img src={image_base_url+movie.poster_path} alt=" "  className='w-full object-cover brightness-90'/>
           <div className="text-sm flex items-center justify-between p-2 bg-black/70 w-full absolute bottom-0 left-0">
     <p className="flex items-center gap-1 text-gray-400">
         <StarIcon className="w-4 h-4 text-primary fill-primary" />
@@ -139,7 +184,7 @@ const handleRemoveTime = (date, time) => {
     </ul>
   </div>
 )}
-<button onClick={()=>{}} className='bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer'>Add Shows</button>
+<button onClick={handlesubmit} disabled={addingshow} className='bg-primary text-white px-8 py-2 mt-6 rounded hover:bg-primary/90 transition-all cursor-pointer'>Add Shows</button>
   </>
   ):<Loading/>
 }

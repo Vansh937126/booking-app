@@ -4,9 +4,10 @@ import { ArrowRight } from 'lucide-react'
 import BlurCircle from './BlurCircle';
 import { dummyShowsData } from '../assets/assets';
 import MovieCard from './MovieCard';
+import { useAppContext } from '../contexts/Appcontext';
 const FeaturedSection = () => {
   const navigate = useNavigate();
-
+const {shows}=useAppContext();
   return (
     <div className='px-6 md:px-16 lg:px-44 overflow-hidden'>
         <div className='relative flex  justify-between pt-20 pb-10 items-center'>
@@ -15,7 +16,7 @@ const FeaturedSection = () => {
             <button onClick={() => {navigate('/movies')}} className=' group flex items-center gap-2 text-sm text-gray-300'><span>Explore Movies</span> <ArrowRight className='group-hover:translate-x-0.5 transition w-4.5 h-4.5' /></button>
             </div>
 <div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4'>
-      {dummyShowsData.slice(0,4).map((show) => (
+      {shows.slice(0,4).map((show) => (
         <MovieCard key={show._id} movie={show} />
       ))}
 </div>
