@@ -1,22 +1,30 @@
 import stripe from 'stripe'
 import Booking from '../models/Booking.js';
-import { response } from 'express';
 export const stripeWebhooks=async(req,res)=>{
-    const stripeInstance=new stripe(process.emv.STRIPE_SECRET_KEY);
-    const sig=request.headers('stripe-signature')
+    const stripeInstance=new stripe(process.env.STRIPE_SECRET_KEY);
+    const sig=req.headers['stripe-signature']
     let event;
     try{
-        event=stripeInstance.wevhooks.constructEvent(request.body,sig,process,EncodedVideoChunk.STRIPE_WEBHOOK_SECRET)
+        event=stripeInstance.webhooks.constructEvent(req.body,sig,process.env.STRIPE_WEBHOOK_SECRET)
     }catch(error){
-        return Response.status(400).send('Webhook error:${error.message}')
+        return res.status(400).send(`Webhook error:${error.message}`)
     }
     try{
          switch(event.type){
             case'payment_intent.succeeded':{
             const paymentIntent=event.data.object;
-   const sessionList= await stripeInstance.checkout.sessions.list({payment_intent:paymentIntent.Id})
+   const sessionList= await stripeInstance.checkout.sessions.list({payment_intent:paymentIntent.id})
    const session=sessionList.data[0];
    const {bookingId}=session.metadata;
+
+                if (!session) {
+                    return res.status(400).send(`No checkout session found for payment_intent: ${paymentIntent.id}`);
+                }
+
+                if (!session.metadata?.bookingId) {
+                    return res.status(400).send(`No bookingId in session metadata: ${JSON.stringify(session.metadata)}`);
+                }
+
    await Booking.findByIdAndUpdate(bookingId,{isPaid:true,
     paymentLink:""
    })
@@ -28,6 +36,6 @@ export const stripeWebhooks=async(req,res)=>{
     }
     res.json({recieved:true})
 } catch(error){
-console.error('Webhook proccessing errors',err);
-Response.status(500).send('internal server error');
+console.error('Webhook proccessing errors',error);
+res.status(500).send('internal server error');
 }}
