@@ -1,6 +1,8 @@
 
 import User from '../models/User.js'
 import { Inngest } from 'inngest'
+import Booking from '../models/Booking.js'
+import Show from '../models/Show.js'
 
 export const inngest = new Inngest({ id: "my-booking-app" })
 
@@ -76,9 +78,35 @@ const syncUserUpdation = inngest.createFunction(
         )
     }
 )
+//inngest function to cancel booking and release seat if ticket is not booked wuith 10 min
+const releaseSeatsandDeleteBookings=inngest.createFunction(
+    
+        {id:'release-seats-delete-booking',
+        triggers: {event:"app/checkpayment"}},
+        async({event,step})=>{
+            const tenminuteslater=new Date(Date.now()+10*60*1000)
+            await step.sleepUntil('wait-for-10-minutes',tenminuteslater)
+            await step.run('check-payment-status',async()=>{
+                const bookingId=event.data.bookingId;
+                const booking=await Booking.findById(bookingId)
+                //if payment is not made cancel booking and rekease seats
+                if(!booking.isPaid){
+                    const show=await Show.findById(booking.show);
+                    booking.bookedSeats.forEach((seat)=>{
+                        delete show.occupiedSeats[seat]
+                    })
+                    show.markModified('occupiedSeats')
+                    await show.save()
+                    await Booking.findByIdAndDelete(booking._id)
+                }
+            })
+        }
+    
+)
 
 export const functions = [
     syncUserCreation,
     syncUserDeletion,
-    syncUserUpdation
+    syncUserUpdation,
+    releaseSeatsandDeleteBookings
 ]

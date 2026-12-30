@@ -28,7 +28,7 @@ const Navbar = () => {
      </div>
      <div className='flex items-center gap-4'>
       <SearchIcon className='max-md:hidden w-6 h-6 cursor-pointer'/> 
-      {user ? (<UserButton><UserButton.MenuItems><UserButton.Action label='My Bookings' labelIcon={<TicketPlus width={15}/>} onClick={() => {Navigate('/bookings')}} /></UserButton.MenuItems></UserButton>) : (
+      {user ? (<UserButton><UserButton.MenuItems><UserButton.Action label='My Bookings' labelIcon={<TicketPlus width={15}/>} onClick={() => {Navigate('/my-bookings')}} /></UserButton.MenuItems></UserButton>) : (
       <button className='px-4 py-1 sm:px-7 sm-py-2 bg-primary hover:bg-primary-dull transition rounded-full font-medium cursor-pointer' onClick={openSignIn}>Login</button> )}
    </div>
    <MenuIcon className='max-md:ml-4 md:hidden w-8 h-8 cursor-pointer' onClick={()=>{setIsOpen(!isOpen)}}/>
